@@ -73,3 +73,10 @@ If it fails and the fallback cannot finish, expect PARTIAL, zero analyzed
 and one unverified file with a reason.
 
 Run `sh tests/scope.sh` for automated Git snapshot checks.
+
+## Local renderer
+
+Run `python3 tests/render.py` for coverage, escaping, determinism and
+missing or corrupt library checks. With Playwright and Chromium installed,
+pass the pinned Mermaid file as the first argument to also exercise three
+valid diagrams and one malformed diagram with network access disabled.
