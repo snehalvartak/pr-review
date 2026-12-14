@@ -42,7 +42,11 @@ awkward or unsupported, and what outcome you'd want instead.
 ## Development notes
 
 The skill is a plain [Agent Skill](https://agentskills.io):
-`skills/pr-review/SKILL.md` plus `template.html`, with no build step.
+`skills/pr-review/` contains the instructions, `scope.py`, the HTML template
+and the [diagram guide](skills/pr-review/references/diagrams.md). There is no build step.
+For diagram edits, render the examples with the Mermaid version pinned in
+`template.html`. Check the standalone blocks and the corresponding template
+slots. Keep shared styles in the HTML template.
 Three thin manifests make it installable:
 
 - `.claude-plugin/plugin.json` and `marketplace.json`: Claude Code
