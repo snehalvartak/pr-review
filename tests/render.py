@@ -49,4 +49,16 @@ with tempfile.TemporaryDirectory() as folder:
             tab.wait_for_function("document.querySelectorAll('.graph svg').length === 3", timeout=5000)
             assert tab.locator(".graph strong").count() == 1
             assert not any(url.startswith("http") for url in requests)
+            search = tab.get_by_role("searchbox")
+            search.fill("p.py")
+            assert tab.locator("section:visible").count() == 1
+            tab.get_by_role("checkbox").check()
+            assert tab.locator("output").inner_text() == "0 of 5 items"
+            tab.get_by_text("Reset", exact=True).click()
+            tab.get_by_role("checkbox").check()
+            assert tab.locator(".chip:visible").count() == 3
+            tab.locator(".chip:visible").last.click()
+            assert tab.locator("section:target h2").inner_text().startswith("Calls")
+            tab.get_by_text("Reset", exact=True).click()
+            assert tab.locator("section:visible").count() == 5
             browser.close()

@@ -20,3 +20,47 @@ async function draw() {
   }
 }
 draw();
+
+function navigation() {
+  const main = document.querySelector("main");
+  const sections = Array.from(main.querySelectorAll("section"));
+  const chips = main.querySelectorAll(".chip");
+  const bar = document.createElement("div");
+  bar.className = "controls";
+  bar.innerHTML = `
+    <input type="search" aria-label="Filter by name or path" placeholder="Filter by name or path">
+    <label><input type="checkbox"> Concerns only</label>
+    <output aria-live="polite"></output>
+    <button type="button">Reset</button>
+    <a href="#overview">Top ↑</a>`;
+  main.querySelector(".top").id = "overview";
+  main.prepend(bar);
+  const [query, concerns] = bar.querySelectorAll("input");
+  function filter() {
+    let shown = 0;
+    const term = query.value.trim().toLowerCase();
+    sections.forEach((section, i) => {
+      const match = section.querySelector("h2").textContent.toLowerCase().includes(term);
+      const visible = match && (!concerns.checked || section.classList.contains("hot"));
+      section.hidden = chips[i].hidden = !visible;
+      if (visible) shown++;
+    });
+    bar.querySelector("output").textContent = shown + " of " + sections.length + " items";
+  }
+  function reset() {
+    query.value = "";
+    concerns.checked = false;
+    filter();
+  }
+  bar.addEventListener("input", filter);
+  bar.querySelector("button").addEventListener("click", reset);
+  window.addEventListener("hashchange", () => {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target?.hidden) {
+      reset();
+      target.scrollIntoView();
+    }
+  });
+  filter();
+}
+navigation();

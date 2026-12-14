@@ -79,6 +79,12 @@ object store using a temporary index. Use a commit range for sparse checkouts.
 
 ## Read the report
 
+In a local report, search by function name or path. Select **Concerns
+only** to keep items with numbered questions. The item count and
+navigation chips follow both filters. **Reset** restores the full list.
+Coverage totals always describe the original review. Printing includes
+all items, even when a filter is active.
+
 1. **Check coverage.** A PARTIAL report lists untouched files as skipped
    and attempted but incomplete files as unverified. Ignored paths can
    include unchanged files. Excluded changes, such as lockfiles, are

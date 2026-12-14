@@ -115,6 +115,15 @@ def build(review, bundle=""):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:">
 <title>{title}</title><style>{css}
 main,section,.top {{min-width:0;overflow-wrap:anywhere}} pre {{white-space:pre-wrap}}
+.controls {{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;
+  align-items:center;flex-wrap:wrap;gap:8px 14px;padding:10px 0;border-bottom:1px solid var(--line)}}
+.controls input[type=search],button {{background:var(--panel);color:var(--ink);font:inherit;
+  border:1px solid var(--line);padding:6px 10px;border-radius:6px;max-width:100%}}
+.controls a {{color:inherit;margin-left:auto}} button {{cursor:pointer}}
+.controls output {{color:var(--mute)}} [hidden] {{display:none!important}}
+section,#overview {{scroll-margin-top:90px}} section:target {{outline:2px solid var(--mod)}}
+@media(max-width:650px) {{.controls {{position:static}} section {{scroll-margin-top:8px}}}}
+@media print {{.controls,.chips {{display:none}} section[hidden] {{display:grid!important}}}}
 </style><main><div class="top"><h1>{title}</h1><div class="meta">{stats}</div>
 <div class="meta">{coverage}</div>{reasons}<div class="legend">{legend}</div>
 <nav class="chips">{''.join(chips)}</nav></div>{''.join(sections)}</main>
