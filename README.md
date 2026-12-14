@@ -1,17 +1,16 @@
 # pr-review
 
-An [Agent Skill](https://agentskills.io) for Claude Code, Cursor, OpenCode,
-and pi that turns an AI-generated diff into control-flow
-pictures, not more text to read.
+An [Agent Skill](https://agentskills.io) that turns a Git diff into a
+single HTML review report. Trace which paths changed, which callers
+may break and which tests became easier to pass.
 
-You can already see the diff in git. What's hard to see is how the *paths*
-through the code changed: a new retry loop, an error that used to propagate
-and is now swallowed, a caller that can suddenly get `None`. This skill
-draws each changed function as one merged before/after flowchart
-(added = green, removed = dashed red, changed = amber), pins independently
-found doubts to the nodes that cause them, and keeps prose to a minimum.
+For example, a retry loop can turn an exception into a silent `None`.
+The flowchart shows the removed exception path and the new return.
+A numbered ⚠ links the change to a question for the reviewer.
 
-![example](tests/diff-with-bug/example-report.png)
+![Retry loop and pagination review](tests/diff-with-bug/example-report.png)
+
+[Install](#install) · [Run a review](#run-a-review) · [Read the report](#read-the-report) · [Generate diagrams](skills/pr-review/references/diagrams.md)
 
 ## Install
 
@@ -26,18 +25,31 @@ Requires Git, Python 3.12+ and Perl. Install the entire skill directory, includi
 Without an installer, copy `skills/pr-review/` into any skills directory
 your agent reads: `.agents/skills/` works for Cursor, OpenCode, and pi.
 
-## Use
+## Run a review
 
-- Default: working tree vs `HEAD` (staged, unstaged, and untracked).
-- `branch` — current branch vs its base.
-- `<commit-range>` — `A..B` compares endpoints and `A...B` compares their merge base with B.
+Open a repository in your agent. Try **“Use pr-review to review my
+working tree.”** In Claude Code, run `/pr-review:pr-review`. For another
+scope, append the argument or include it in your request.
 
-On Claude Code the report is published as a private Artifact. Other
-agents write it to `.git/pr-review/report.html` (never committed) and open
-it in your browser. Agents without subagents (e.g. pi) run the
-independent check as a separate pass instead.
+| Goal | Argument | What gets compared |
+|---|---|---|
+| Check local edits before committing | Omit | HEAD against staged, unstaged and untracked changes combined |
+| Review commits on this branch | `branch` | Common ancestor with the default branch against HEAD |
+| Review a feature against a specific base | `origin/main...HEAD` | Common ancestor of the two refs against HEAD |
+| Compare two exact versions | `v1.0..v1.1` | Trees at the two endpoints |
 
-To keep noisy paths out, and out of the token budget, add a
+Branch and range reviews omit uncommitted edits. Use refs available
+locally. For a repository without commits, the default starts from an
+empty tree.
+
+The agent returns a report link and counts. With an artifact tool, look
+for a private artifact. Otherwise, find the local report with
+`git rev-parse --git-path pr-review/report.html`. Open it in a browser
+with CDN access to render Mermaid. A later local run replaces that file.
+
+### Exclude paths
+
+Add a
 `.prreviewignore` at the repo root, one glob per line:
 
 ```
@@ -50,15 +62,24 @@ matches at any depth and `/private/` only at the root. The helper filters
 both snapshots, including tracked paths. It writes included content to Git's
 object store using a temporary index. Use a commit range for sparse checkouts.
 
-The report distinguishes analyzed, skipped and unverified files. Partial
-reviews are labeled. Ignored paths include unchanged matches and are
-counted separately from excluded changes. A diagram can also have a
-linked schema or value row. Checks run in batches with up to four workers.
+## Read the report
 
-Output is a single page:
+1. **Check coverage.** A PARTIAL report lists untouched files as skipped
+   and attempted but incomplete files as unverified. Ignored paths can
+   include unchanged files. Excluded changes, such as lockfiles, are
+   outside the analyzed total.
+2. **Follow the arrows.** For the old path, follow ordinary and dashed
+   edges. For the new path, follow ordinary and thick edges. Green marks
+   additions, dashed red marks removals and amber marks edits. Line
+   numbers refer to the new source. Removed steps have no line number.
+3. **Investigate ⚠ markers.** Each is a question to verify against the
+   source. A complete review can still miss bugs. Agents without workers
+   check changes in a separate pass. Other agents use up to four workers.
+
+### Report sections
 
 - **Flow**: a delta flowchart per function whose branches, loops,
-  returns, raises, or calls changed. Every node carries its line number.
+  returns, raises, or calls changed. Surviving nodes carry line numbers.
 - **Interaction**: a delta sequence diagram when the change crosses a
   component boundary (client ↔ handler, producer ↔ consumer) or depends
   on ordering.
@@ -73,12 +94,19 @@ Output is a single page:
   (regenerated snapshots included).
 - **No flow change**: one line per remaining file; moved code shows once
   as `(moved)`. Lockfiles and generated files are excluded and counted.
-- **⚠ doubts**: from a subagent that sees only before/after source and
-  call sites (not the intent), ≤3 per item, ≤10 words each.
+- **⚠ doubts**: up to three independent questions per item, each
+  limited to ten words.
 
 Large diffs get full diagrams for the 8 riskiest items; the rest are rows.
 
-Chat gets the link and one count line. Reference renders:
+## Examples and references
+
+- [Diagram guide](skills/pr-review/references/diagrams.md) with three rendered Mermaid examples
+- [Report template](skills/pr-review/template.html) for the complete HTML layout
+- [Test fixtures](tests/README.md) with setup commands and expected results
+
+Download and open these sample reports in a browser. They illustrate
+the diagrams and predate the coverage header.
 [`diff-with-bug`](tests/diff-with-bug/example-report.html),
 [`wiring-and-tests`](tests/wiring-and-tests/example-report.html).
 

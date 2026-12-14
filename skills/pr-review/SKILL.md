@@ -15,7 +15,7 @@ diagrams — before and after merged into a single graph, color-coded —
 with independently-found doubts pinned to the nodes that cause them.
 
 **Visuals, not prose.** No summaries, no "why", no restated diff hunks.
-Every word on the page is a node label, a file:line, or a ≤10-word doubt.
+Keep labels, locations, coverage and short doubts visible.
 
 ## Scope
 
@@ -145,6 +145,9 @@ off-by-one, null/None, contract breaks at call sites, ordering/races,
 tests that no longer test anything. No style.
 
 ### 6. Draw
+
+See [Generating diagrams](references/diagrams.md) for worked examples,
+slot instructions and a rendering checklist.
 
 Copy `template.html` (next to this file) and fill it in. Delete sections
 that would be empty.
