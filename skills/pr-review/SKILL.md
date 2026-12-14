@@ -1,7 +1,7 @@
 ---
 name: pr-review
 description: Use when reviewing AI-generated code changes (a diff, working tree changes, or a branch) and the reviewer needs to see quickly how control flow changed — new branches, loops, early returns, removed error paths, changed call contracts, rewired routes or handlers, weakened tests — rather than read an explanation of the diff.
-compatibility: Requires git. Uses subagents and an HTML artifact tool when the agent has them; works without either.
+compatibility: Requires Git, Python 3.8+ and Perl. Uses subagents and an HTML artifact tool when the agent has them; works without either.
 ---
 
 # PR Review
@@ -19,29 +19,21 @@ Every word on the page is a node label, a file:line, or a ≤10-word doubt.
 
 ## Scope
 
-Run every git command from the repo root (`git rev-parse --show-toplevel`).
-Each scope fixes a **base** and a diff command, written `DIFF` below; every
-step uses the same `DIFF` so they all see the same files.
+From the repository root, run the installed skill's `scope.py` once with
+Python 3.8+. Use its absolute path. Stop on failure and report the error.
+Save the three output fields as BEFORE, AFTER and IGNORED.
 
-- Default: working tree vs `HEAD` — staged, unstaged, **and untracked**
-  files (`git diff HEAD` alone silently skips new files). Snapshot the tree
-  into a throwaway index; the user's own index is not touched:
-  ```sh
-  idx=$(git rev-parse --git-path pr-review/index); mkdir -p "${idx%/*}"
-  cp "$(git rev-parse --git-path index)" "$idx" 2>/dev/null
-  GIT_INDEX_FILE="$idx" git add -A
-  ```
-  `DIFF` = `GIT_INDEX_FILE="$(git rev-parse --git-path pr-review/index)" git diff --cached HEAD`.
-  No commits yet → use the empty tree `4b825dc642cb6eb9a060e54bf8d69288fbee4904`
-  in place of `HEAD`.
-- `branch`: commits on the current branch. Default branch =
-  `git symbolic-ref --short refs/remotes/origin/HEAD`, else `main`, else
-  `master`; base = `git merge-base HEAD <default>`;
-  `DIFF` = `git diff <base> HEAD`.
-- `<commit-range>`: `DIFF` = `git diff <range>`; base = its left side.
+- Default: `python3 "$SKILL_DIR/scope.py"` snapshots the working tree
+  including staged, unstaged and untracked files, even before the first commit.
+- Branch: use `git symbolic-ref --short refs/remotes/origin/HEAD`,
+  falling back to main then master. Pass `"<default>...HEAD"`.
+- Custom: pass one quoted range, e.g. `"A..B"` for endpoints or
+  `"A...B"` for the merge base with B as the tip.
 
-Before source is `git show <base>:<path>`; after source is the working
-file (default scope) or `git show <right side>:<path>`.
+Every DIFF below means `git diff <options> "$BEFORE" "$AFTER"`.
+Read full source with `git show "$BEFORE:<old-path>"` and
+`git show "$AFTER:<new-path>"`. Use these filtered trees throughout,
+including caller searches and independent checks. Treat absent sides as empty.
 
 Empty diff, or nothing left after step 1 → say so, stop.
 
@@ -55,18 +47,13 @@ files (a `generated`/`do not edit` header, `*.pb.*`, `*_gen.*`,
 `dist/`/`build/`). **Not** snapshots or golden files — regenerated
 expectations are Tests rows (step 3).
 
-If the repo root has `.prreviewignore` (one gitignore-style glob per line;
-blank lines and `#` comments skipped; `!` negation unsupported), exclude
-those paths too so they are never read: end every `DIFF` with
-`-- ':(top,exclude,glob)<pattern>' …` (pathspecs go last, after all
-options). Translate each line
-first: no `/` → prefix `**/`; leading `/` → drop it; trailing `/` →
-append `**`. (`top` anchors the pattern at the repo root; without it,
-patterns resolve against the current directory.)
-
-Excluded files are counted, not read, and left out of the header's
-file and +/− totals (compare `DIFF --name-only` with and without the
-exclusions to get the count).
+The helper applies the root .prreviewignore with Git's ignore matcher
+before snapshotting content. Never reintroduce ignored paths. IGNORED
+counts matching paths across both trees, including unchanged files.
+Report it separately. X counts only additional changed files dropped
+in this step. Omit those files from file and line totals and later DIFFs
+using quoted literal exclusions after the revisions, one per path:
+`-- ':(top,literal,exclude)path'`. Start with name/status and numstat.
 
 ### 2. Detect moves
 
@@ -80,7 +67,7 @@ git -c color.diff.oldMoved='bold magenta' -c color.diff.newMoved='bold cyan' \
   | perl -pe 's/^\e\[1;35m-/-MOVED /; s/^\e\[1;36m\+/+MOVED /; s/\e\[[0-9;]*m//g'
 ```
 
-(Default scope: keep the `GIT_INDEX_FILE=…` prefix and `--cached`.)
+Use the same BEFORE and AFTER tree IDs for every scope.
 `-MOVED`/`+MOVED` lines are relocated code; `rename from`/`rename to`
 headers are moved files. No `-C`: a copy is new code, not a move — the
 original still exists. Code that was moved (renamed file, function
@@ -96,8 +83,10 @@ relocated, helper extracted) is **one** change, not a delete plus an add:
 ### 3. Classify every change
 
 For each changed function/method, read its **full before and after
-source** (see Scope) — never draw from the hunk alone. Put each change in
-exactly one bucket:
+source** (see Scope) — never draw from the hunk alone. Choose one primary representation per change. Prefer Interaction over Flow
+when both apply. Also show distinct Shape, Value or Wiring effects as linked
+rows or edges (e.g. a new branch that drops a response field). Check the
+item once across all effects and count its doubts once.
 
 | Bucket | Test | Rendered as |
 |---|---|---|
@@ -131,11 +120,14 @@ For every Flow/Interaction/Value/Shape item whose return values, raised
 errors, params, fields, or side effects changed, grep its call sites. These feed
 the Calls graph and the independent check.
 
-### 5. Independent check — all at once, in parallel
+### 5. Independent check
 
-One subagent per Flow/Interaction/Value/Shape/Wiring item (batch trivial ones),
-plus one for all Tests rows. Give it only: before source, after source
-with line numbers (`cat -n`), call sites (for Tests: the old and new test
+Batch up to five related Flow/Interaction/Value/Shape/Wiring items or
+five Tests rows per worker. Run at most four workers concurrently, or
+fewer if the host requires it. Queue remaining batches. Require a separate
+result per item. Retry missing results with the separate pass below.
+Give each worker only: before source, after source
+with line numbers (`git show … | cat -n`), call sites (for Tests: the old and new test
 plus the code under test).
 **Not** the conversation, the intent, or your diagram — independence is
 the point.
@@ -226,6 +218,13 @@ Wiring chips link to `#calls`.
 **Header counts** skip zeros and excluded files:
 `N files · +a −d · F flows · R wiring · V value/shape · T tests · ⚠ K · X excluded`.
 
+Always show file coverage, including zeros. For each included file,
+count it as analyzed only when classification and all applicable checks
+finished. Otherwise mark it unverified if attempted or skipped if untouched.
+List incomplete paths with a short reason. These three counts must sum to N.
+If any are incomplete, mark the report and chat count line PARTIAL.
+A missing check is never clean. Show IGNORED as a separate path count.
+
 ### 7. Publish
 
 - **Artifact tool available** (Claude Code / claude.ai): load
@@ -242,13 +241,13 @@ Wiring chips link to `#calls`.
   a CDN when opened locally.
 
 Chat reply: the link and one line —
-`F flows · R wiring · V value/shape · T tests · K ⚠`. Nothing else.
+`F flows · R wiring · V value/shape · T tests · K ⚠ · A/N files analyzed`.
 
 ## Common Mistakes
 
 | Mistake | Fix |
 |---|---|
-| `git diff HEAD` for the default scope | It skips untracked files; snapshot into the throwaway index |
+| `git diff HEAD` for the default scope | Use scope.py to include untracked files and apply ignore rules |
 | `--color-moved` on piped output | No markers without `--color=always`; use the step 2 pipeline |
 | A bare `"` in a Mermaid label, or a node named `end` | `#quot;`; short alphanumeric IDs |
 | Drawing before and after as two graphs | One merged graph; color carries the delta |

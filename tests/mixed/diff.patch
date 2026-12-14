@@ -1,0 +1,9 @@
+diff --git a/profile.py b/profile.py
+--- a/profile.py
++++ b/profile.py
+@@ -1,2 +1,4 @@
+ def profile(user):
+-    return {"id": user.id, "name": user.name}
++    if user.hidden:
++        return {"id": user.id}
++    return {"id": user.id, "display_name": user.name}

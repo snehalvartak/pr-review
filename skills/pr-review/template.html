@@ -80,6 +80,9 @@
     <h1>{{SCOPE — e.g. feature/retry vs main}}</h1>
     <!-- drop any zero count; excluded files are not in the file or +/− totals -->
     <div class="meta">{{N}} files · <span style="color:var(--add)">+{{ADD}}</span> <span style="color:var(--del)">−{{DEL}}</span> · {{F}} flows · {{R}} wiring · {{V}} value/shape · {{T}} tests · <span class="warnc">⚠ {{K}}</span> · {{X}} excluded</div>
+    <div class="meta">{{STATUS}} · {{ANALYZED}} analyzed · {{SKIPPED}} skipped · {{UNVERIFIED}} unverified · {{IGNORED}} ignored paths</div>
+    <!-- STATUS = Complete or PARTIAL. Repeat for incomplete files only. -->
+    <div class="meta warnc">{{INCOMPLETE_PATH}} · {{REASON}}</div>
     <div class="legend">
       <span><i class="sw add"></i>added</span>
       <span><i class="sw del"></i>removed</span>
