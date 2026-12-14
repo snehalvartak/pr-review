@@ -88,6 +88,8 @@ def snapshot(scope, tmp):
 
 
 if __name__ == "__main__":
+    if sys.version_info < (3, 11):
+        sys.exit("pr-review requires Python 3.11 or newer")
     if git("rev-parse", "--show-prefix") or len(sys.argv) > 2:
         sys.exit("Run from repository root: python3 scope.py [A..B | A...B]")
     with tempfile.TemporaryDirectory() as directory:

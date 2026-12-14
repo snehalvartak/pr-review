@@ -1,7 +1,7 @@
 ---
 name: pr-review
 description: Use when reviewing AI-generated code changes (a diff, working tree changes, or a branch) and the reviewer needs to see quickly how control flow changed — new branches, loops, early returns, removed error paths, changed call contracts, rewired routes or handlers, weakened tests — rather than read an explanation of the diff.
-compatibility: Requires Git, Python 3.8+ and Perl. Uses subagents and an HTML artifact tool when the agent has them; works without either.
+compatibility: Requires Git, Python 3.11+ and Perl. Uses subagents and an HTML artifact tool when the agent has them; works without either.
 ---
 
 # PR Review
@@ -20,7 +20,7 @@ Every word on the page is a node label, a file:line, or a ≤10-word doubt.
 ## Scope
 
 From the repository root, run the installed skill's `scope.py` once with
-Python 3.8+. Use its absolute path. Stop on failure and report the error.
+Python 3.11+. Use its absolute path. Stop on failure and report the error.
 Save the three output fields as BEFORE, AFTER and IGNORED.
 
 - Default: `python3 "$SKILL_DIR/scope.py"` snapshots the working tree
