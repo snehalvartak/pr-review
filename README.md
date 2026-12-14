@@ -15,7 +15,7 @@ found doubts to the nodes that cause them, and keeps prose to a minimum.
 
 ## Install
 
-Requires Git, Python 3.11+ and Perl. Install the entire skill directory, including `scope.py`.
+Requires Git, Python 3.12+ and Perl. Install the entire skill directory, including `scope.py`.
 
 | Agent | Install | Run |
 |---|---|---|
