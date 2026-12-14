@@ -149,8 +149,8 @@ tests that no longer test anything. No style.
 See [Generating diagrams](references/diagrams.md) for worked examples,
 slot instructions and a rendering checklist.
 
-Copy `template.html` (next to this file) and fill it in. Delete sections
-that would be empty.
+For local reports skip reading template.html. Write compact input as in
+step 7. Only artifact mode needs the HTML template.
 
 **Delta flowchart** (Flow; `flowchart TD`): a single graph that is the
 *union* of before and after.
@@ -189,12 +189,12 @@ Rules for both:
 - Node IDs are short and alphanumeric (`n1`, `ret`); never `end`, which
   fails the whole diagram.
 
-**Escape everything you fill in** — code reaches labels, table cells,
+**Artifact HTML only: escape everything you fill in** — code reaches labels, table cells,
 doubts, and headings alike: `&` → `&amp;`, `<` → `&lt;`, `>` → `&gt;`
 everywhere (unescaped, `List<String>` vanishes as a tag). Inside Mermaid
 labels also `"` → `#quot;`; a bare `"` fails the whole diagram.
 
-**Anchor IDs** (`f-…`, `t-…`, `s-…`) are path + name, slugged
+**Artifact anchor IDs** (`f-…`, `t-…`, `s-…`) are path + name, slugged
 (`f-src-api-orders-create`), so same-named functions in different files
 (`main`, `__init__`) don't collide.
 
@@ -233,15 +233,31 @@ A missing check is never clean. Show IGNORED as a separate path count.
 - **Artifact tool available** (Claude Code / claude.ai): load
   `artifact-design` (the tool requires it; the template already follows
   its contract), then publish with `icon: "flow"`.
-- **Otherwise** (Cursor, OpenCode, pi, …): prepend
-  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
-  (the template has no document skeleton because the Artifact tool adds
-  one; without it the page renders in quirks mode with a guessed
-  encoding), write it to
-  `$(git rev-parse --git-dir)/pr-review/report.html` — inside `.git`, so
-  it is never committed — open it (`open` on macOS, `xdg-open` on Linux,
-  `start ""` on Windows), and give the path. The page loads Mermaid from
-  a CDN when opened locally.
+- **Local report**: write UTF-8 JSON to a private temporary file. Use
+  raw text (no HTML escaping), JSON escapes for newlines and quotes, and
+  `#quot;` for quotes inside Mermaid labels. Example:
+
+```json
+{"scope":"HEAD vs working tree","files":1,"added":3,"deleted":1,
+ "analyzed":1,"ignored":0,"excluded":0,
+ "items":[["flow","profile","profile.py:1","a([\"profile · L1\"]) ==> b{\"hidden? · L2\"}:::add\nb ==>|yes| c([\"return id · L3\"]):::add\nb ==>|no| d([\"return display_name · L4 ⚠1\"]):::mod\na -.-x d",[["L4","Could callers still read name?"]]],
+ ["shape","profile","profile.py:4","−name +display_name",[]]]}
+```
+
+Each item is [kind, name, location, body, [[location, doubt], ...]].
+Supply ordered items. For flow, calls and interaction give only Mermaid
+body lines without declaration or classDef. For value, shape, tests,
+rest, wiring (one per registration change) and more use plain text.
+Optional skipped and unverified objects map file paths to reasons.
+Run from the repo root, using the installed skill directory:
+
+```sh
+python3 "$SKILL_DIR/render.py" "$INPUT" "$(git rev-parse --git-path pr-review/report.html)" --fetch
+```
+
+Omit --fetch when network access is disabled. If the renderer warns
+that only source is available, mention it in the reply. Remove temporary
+input after success. Use the printed counts and link the local file.
 
 Chat reply: the link and one line —
 `F flows · R wiring · V value/shape · T tests · K ⚠ · A/N files analyzed`.

@@ -44,8 +44,23 @@ empty tree.
 
 The agent returns a report link and counts. With an artifact tool, look
 for a private artifact. Otherwise, find the local report with
-`git rev-parse --git-path pr-review/report.html`. Open it in a browser
-with CDN access to render Mermaid. A later local run replaces that file.
+`git rev-parse --git-path pr-review/report.html`. A later local run replaces that file.
+
+### Portable local reports
+
+The Python renderer assembles HTML from the agent's review items. It
+reads the shared styles itself so the agent can skip loading the HTML
+template. The first diagram run with `--fetch` downloads Mermaid 11.17.2
+from jsDelivr, checks SHA-256 and caches it in `~/.cache/pr-review/`.
+Only the library is requested. Review data stays out of that request.
+Subsequent runs can work offline. Share the resulting HTML only with
+people allowed to see the code.
+
+For an air-gapped machine, supply the [pinned browser bundle](https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js)
+with `--mermaid /path/to/mermaid.min.js` instead of `--fetch`. Without a
+verified bundle, the report shows source alongside the findings.
+An invalid diagram falls back independently. See [step 7](skills/pr-review/SKILL.md#7-publish)
+for the input example. Artifact mode retains its host renderer.
 
 ### Exclude paths
 
