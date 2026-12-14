@@ -15,6 +15,8 @@ found doubts to the nodes that cause them, and keeps prose to a minimum.
 
 ## Install
 
+Requires Git, Python 3.12+ and Perl. Install the entire skill directory, including `scope.py`.
+
 | Agent | Install | Run |
 |---|---|---|
 | Claude Code | `claude plugin marketplace add snehalvartak/pr-review`<br>`claude plugin install pr-review@pr-review` | `/pr-review:pr-review` |
@@ -28,7 +30,7 @@ your agent reads: `.agents/skills/` works for Cursor, OpenCode, and pi.
 
 - Default: working tree vs `HEAD` (staged, unstaged, and untracked).
 - `branch` — current branch vs its base.
-- `<commit-range>` — a custom range.
+- `<commit-range>` — `A..B` compares endpoints and `A...B` compares their merge base with B.
 
 On Claude Code the report is published as a private Artifact. Other
 agents write it to `.git/pr-review/report.html` (never committed) and open
@@ -43,7 +45,15 @@ migrations/**
 /docs/api/
 ```
 
-Patterns are gitignore-style and anchored at the repo root.
+Git interprets patterns as in a root .gitignore. For example, `private/`
+matches at any depth and `/private/` only at the root. The helper filters
+both snapshots, including tracked paths. It writes included content to Git's
+object store using a temporary index. Use a commit range for sparse checkouts.
+
+The report distinguishes analyzed, skipped and unverified files. Partial
+reviews are labeled. Ignored paths include unchanged matches and are
+counted separately from excluded changes. A diagram can also have a
+linked schema or value row. Checks run in batches with up to four workers.
 
 Output is a single page:
 
