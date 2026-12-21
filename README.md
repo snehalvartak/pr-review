@@ -135,3 +135,7 @@ for the design rationale.
 Bug reports, feature requests, and pull requests are welcome — see
 [`CONTRIBUTING.md`](CONTRIBUTING.md) for how to report issues and submit
 changes.
+
+## License
+
+Original project code and documentation is [MITNC-1.0 licensed](LICENSE). MITNC is source-available, not OSI open source.
